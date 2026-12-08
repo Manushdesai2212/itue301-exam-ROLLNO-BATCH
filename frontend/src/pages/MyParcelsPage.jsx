@@ -20,21 +20,20 @@ export default function MyParcelsPage() {
         setParcels(data.parcels);
         setError('');
       } catch (err) {
-        if (err.status === 401) logout(); // ProtectedRoute then redirects to /
+        if (err.status === 401) logout();
         else setError('Unable to load your parcels. Please try again.');
       } finally {
         setLoading(false);
       }
     }
     load();
-  }, [token]);
+  }, [token, logout]);
 
   async function handleCancel(trackingId) {
     const target = parcels.find((p) => p.trackingId === trackingId);
     setCancelError('');
     try {
       const data = await api(`/parcels/${target._id}/cancel`, { method: 'PATCH', token });
-      // replace only this parcel, no re-fetch
       setParcels((list) => list.map((p) => (p._id === data.parcel._id ? data.parcel : p)));
     } catch (err) {
       if (err.status === 401) logout();
@@ -42,26 +41,38 @@ export default function MyParcelsPage() {
     }
   }
 
-  if (loading) return <p>Loading your parcels…</p>;
-  if (error) return <p>{error}</p>;
+  if (loading) return <div className="loading">Loading your parcels…</div>;
+  if (error) return <p className="alert error">{error}</p>;
 
-  // derived at render time; the full array stays in state
   const visible = filter === 'All' ? parcels : parcels.filter((p) => p.status === filter);
 
   return (
     <>
-      <h2>My Parcels</h2>
-      <p>
-        Status:{' '}
-        <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-          {FILTERS.map((f) => <option key={f}>{f}</option>)}
-        </select>
-      </p>
-      {cancelError && <p>{cancelError}</p>}
-      {visible.length === 0 && <p>No parcels found.</p>}
-      <div className="grid">
-        {visible.map((p) => <ParcelCard key={p._id} {...p} onCancel={handleCancel} />)}
+      <div className="parcel-toolbar">
+        <div className="page-heading">
+          <h1>My parcels</h1>
+          <p>{parcels.length} {parcels.length === 1 ? 'shipment' : 'shipments'} in your account</p>
+        </div>
+        <div className="filter-field">
+          <label htmlFor="status-filter">Filter by status</label>
+          <select id="status-filter" className="filter-select" value={filter} onChange={(e) => setFilter(e.target.value)}>
+            {FILTERS.map((f) => <option key={f} value={f}>{f === 'All' ? 'All shipments' : f.replaceAll('-', ' ')}</option>)}
+          </select>
+        </div>
       </div>
+
+      {cancelError && <p className="alert error">{cancelError}</p>}
+      {visible.length === 0 ? (
+        <div className="panel empty-state">
+          <div className="empty-state-icon">⌁</div>
+          <h3>No parcels found</h3>
+          <p>Try another status filter or book a new parcel.</p>
+        </div>
+      ) : (
+        <div className="grid">
+          {visible.map((p) => <ParcelCard key={p._id} {...p} onCancel={handleCancel} />)}
+        </div>
+      )}
     </>
   );
 }

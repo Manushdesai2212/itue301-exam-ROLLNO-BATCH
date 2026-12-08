@@ -5,11 +5,11 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookParcelPage from './pages/BookParcelPage';
 import MyParcelsPage from './pages/MyParcelsPage';
-const AgentPanel = lazy(() => import('./pages/AgentPanel')); // separate chunk
+const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
 export default function App() {
   return (
-    <>
+    <div className="app-shell">
       <NavBar />
       <main>
         <Routes>
@@ -20,7 +20,7 @@ export default function App() {
             path="/agent"
             element={
               <ProtectedRoute requiredRole="agent">
-                <Suspense fallback={<p>Loading agent tools…</p>}>
+                <Suspense fallback={<div className="loading">Loading agent tools…</div>}>
                   <AgentPanel />
                 </Suspense>
               </ProtectedRoute>
@@ -28,6 +28,6 @@ export default function App() {
           />
         </Routes>
       </main>
-    </>
+    </div>
   );
 }
